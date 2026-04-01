@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Box Coach — CrossFit Learning & WOD Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0d0e0f;
+    --bg2: #161718;
+    --bg3: #1e2022;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f0f0ee;
+    --muted: #888884;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --teal: #3dd9b3;
+    --blue: #5b9ef4;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; font-size: 16px; line-height: 1.6; }
+  body { min-height: 100vh; }
+
+  /* LAYOUT */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: var(--bg2); border-right: 1px solid var(--border); padding: 2rem 0; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 10; }
+  .main { margin-left: 220px; flex: 1; padding: 2rem 2.5rem; max-width: 1200px; }
+
+  /* LOGO */
+  .logo { padding: 0 1.5rem 2rem; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
+  .logo-title { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text); }
+  .logo-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* NAV */
+  .nav { display: flex; flex-direction: column; gap: 4px; padding: 0 1rem; flex: 1; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); color: var(--muted); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; border: none; background: none; text-align: left; width: 100%; }
+  .nav-item:hover { color: var(--text); background: var(--bg3); }
+  .nav-item.active { color: var(--accent); background: rgba(232,255,71,0.08); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .nav-badge { margin-left: auto; background: var(--accent); color: #000; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* PAGE HEADER */
+  .page-header { margin-bottom: 2rem; }
+  .page-title { font-family: 'Barlow Condensed', sans-serif; font-size: 42px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text); line-height: 1; }
+  .page-subtitle { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  /* SEARCH + FILTERS */
+  .search-bar { width: 100%; padding: 12px 16px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 14px; font-family: 'Barlow', sans-serif; transition: border-color 0.15s; outline: none; margin-bottom: 1rem; }
+  .search-bar:focus { border-color: var(--border2); }
+  .search-bar::placeholder { color: var(--muted); }
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .filter-btn { padding: 6px 16px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; transition: all 0.15s; font-family: 'Barlow', sans-serif; }
+  .filter-btn:hover { border-color: var(--border2); color: var(--text); }
+  .filter-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+  /* MOVES GRID */
+  .moves-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .move-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
+  .move-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .move-card.in-wod { border-color: var(--accent); }
+  .move-thumb { width: 100%; height: 130px; background: var(--bg3); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .move-emoji { font-size: 48px; }
+  .move-cat-badge { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.6); color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; }
+  .move-level-badge { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; }
+  .level-beginner { background: rgba(61,217,179,0.2); color: var(--teal); }
+  .level-intermediate { background: rgba(91,158,244,0.2); color: var(--blue); }
+  .level-advanced { background: rgba(255,107,53,0.2); color: var(--accent2); }
+  .in-wod-marker { position: absolute; bottom: 10px; right: 10px; background: var(--accent); color: #000; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 4px; }
+  .move-body { padding: 14px; }
+  .move-name { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px; }
+  .move-muscles { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .move-actions { display: flex; gap: 8px; }
+  .btn-watch { flex: 1; padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; transition: all 0.15s; font-family: 'Barlow', sans-serif; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+  .btn-watch:hover { border-color: var(--border2); color: var(--text); }
+  .btn-add { flex: 1; padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--accent); background: transparent; color: var(--accent); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; transition: all 0.15s; font-family: 'Barlow', sans-serif; }
+  .btn-add:hover { background: var(--accent); color: #000; }
+  .btn-remove { flex: 1; padding: 8px; border-radius: var(--radius-sm); border: 1px solid rgba(255,107,53,0.4); background: transparent; color: var(--accent2); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; transition: all 0.15s; font-family: 'Barlow', sans-serif; }
+  .btn-remove:hover { background: rgba(255,107,53,0.15); }
+
+  /* WOD BUILDER */
+  .wod-grid { display: grid; grid-template-columns: 1fr 380px; gap: 1.5rem; align-items: start; }
+  .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+  .panel-title { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text); margin-bottom: 1.25rem; }
+
+  .wod-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 3rem 1rem; border: 1px dashed var(--border); border-radius: var(--radius-sm); }
+  .wod-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .wod-item:last-child { border-bottom: none; }
+  .wod-emoji { font-size: 24px; width: 36px; text-align: center; flex-shrink: 0; }
+  .wod-info { flex: 1; }
+  .wod-item-name { font-family: 'Barlow Condensed', sans-serif; font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text); }
+  .wod-reps-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .reps-input { width: 56px; padding: 4px 8px; background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 13px; font-family: 'Barlow', sans-serif; text-align: center; outline: none; }
+  .reps-input:focus { border-color: var(--border2); }
+  .reps-label { font-size: 12px; color: var(--muted); }
+  .wod-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; padding: 4px; transition: color 0.15s; flex-shrink: 0; }
+  .wod-del:hover { color: var(--accent2); }
+
+  /* SETTINGS */
+  .settings-stack { display: flex; flex-direction: column; gap: 14px; margin-bottom: 1.25rem; }
+  .setting { display: flex; flex-direction: column; gap: 6px; }
+  .setting label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .setting select, .setting input[type=number] { padding: 10px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 14px; font-family: 'Barlow', sans-serif; outline: none; transition: border-color 0.15s; -webkit-appearance: none; }
+  .setting select:focus, .setting input[type=number]:focus { border-color: var(--border2); }
+  .setting select option { background: var(--bg2); }
+
+  .btn-generate { width: 100%; padding: 14px; background: var(--accent); color: #000; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer; font-family: 'Barlow', sans-serif; transition: opacity 0.15s; }
+  .btn-generate:hover { opacity: 0.85; }
+  .btn-generate:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* WOD OUTPUT CARD */
+  .wod-card { margin-top: 1.25rem; background: var(--bg3); border-radius: var(--radius-sm); padding: 1.25rem; border: 1px solid var(--border); }
+  .wod-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; }
+  .wod-card-format { font-family: 'Barlow Condensed', sans-serif; font-size: 30px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); line-height: 1; }
+  .wod-card-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .wod-card-lines { display: flex; flex-direction: column; gap: 8px; }
+  .wod-card-line { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .wod-card-line:last-child { border-bottom: none; }
+  .wod-card-reps { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; color: var(--accent); min-width: 40px; }
+  .wod-card-move { font-size: 14px; font-weight: 500; color: var(--text); }
+
+  /* PROGRAM */
+  .prog-controls { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 1.25rem; align-items: flex-end; }
+  .prog-controls .setting { flex: 1; min-width: 140px; }
+  .prog-days-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .day-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+  .day-name { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 900; text-transform: uppercase; color: var(--text); margin-bottom: 4px; }
+  .day-type { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 10px; }
+  .day-wod { font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .day-rest { background: var(--bg3); }
+  .day-rest .day-name { color: var(--muted); }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .sidebar { width: 60px; }
+    .sidebar .logo, .sidebar .nav-item span:not(.nav-icon), .logo-sub, .nav-badge { display: none; }
+    .main { margin-left: 60px; padding: 1.5rem; }
+    .wod-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 1rem; }
+    .moves-grid { grid-template-columns: 1fr 1fr; }
+    .page-title { font-size: 32px; }
+  }
+
+  /* MOBILE NAV */
+  .mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg2); border-top: 1px solid var(--border); z-index: 20; padding: 8px 0 16px; }
+  @media (max-width: 600px) { .mobile-nav { display: flex; justify-content: space-around; } }
+  .mobile-nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; padding: 8px 16px; border: none; background: none; font-family: 'Barlow', sans-serif; transition: color 0.15s; }
+  .mobile-nav-item.active { color: var(--accent); }
+  .mobile-nav-item span:first-child { font-size: 20px; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">Box Coach</div>
+      <div class="logo-sub">CrossFit Learning</div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" onclick="showPage('library', this)">
+        <span class="nav-icon">📚</span>
+        <span>Move Library</span>
+      </button>
+      <button class="nav-item" onclick="showPage('wod', this)">
+        <span class="nav-icon">⚡</span>
+        <span>WOD Builder</span>
+        <span class="nav-badge" id="sidebar-badge" style="display:none">0</span>
+      </button>
+      <button class="nav-item" onclick="showPage('program', this)">
+        <span class="nav-icon">📅</span>
+        <span>Weekly Program</span>
+      </button>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" style="padding-bottom: 80px;">
+
+    <!-- LIBRARY -->
+    <section id="page-library" class="page active">
+      <div class="page-header">
+        <div class="page-title">Move Library</div>
+        <div class="page-subtitle">Learn technique — click Watch to open the YouTube tutorial</div>
+      </div>
+      <input class="search-bar" type="text" placeholder="Search moves..." oninput="filterMoves(this.value)" />
+      <div class="filter-row" id="filter-row"></div>
+      <div class="moves-grid" id="moves-grid"></div>
+    </section>
+
+    <!-- WOD BUILDER -->
+    <section id="page-wod" class="page">
+      <div class="page-header">
+        <div class="page-title">WOD Builder</div>
+        <div class="page-subtitle">Build your workout — add moves from the library</div>
+      </div>
+      <div class="wod-grid">
+        <div class="panel">
+          <div class="panel-title">Movements <span id="wod-count-label" style="font-size:13px;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0;"></span></div>
+          <div id="wod-list"><div class="wod-empty">No movements yet — go to the library and add some!</div></div>
+        </div>
+        <div>
+          <div class="panel" style="margin-bottom:1rem;">
+            <div class="panel-title">Settings</div>
+            <div class="settings-stack">
+              <div class="setting">
+                <label>Format</label>
+                <select id="wod-format">
+                  <option value="amrap">AMRAP — As Many Rounds As Possible</option>
+                  <option value="fortime">For Time</option>
+                  <option value="emom">EMOM — Every Minute On the Minute</option>
+                  <option value="tabata">Tabata (20 on / 10 off × 8)</option>
+                  <option value="rounds">Rounds for Reps</option>
+                </select>
+              </div>
+              <div class="setting">
+                <label>Duration (min) / Rounds</label>
+                <input type="number" id="wod-duration" value="20" min="1" max="60" />
+              </div>
+              <div class="setting">
+                <label>Level</label>
+                <select id="wod-level">
+                  <option value="scaled">Scaled (beginner)</option>
+                  <option value="intermediate" selected>Intermediate</option>
+                  <option value="rx">RX (as prescribed)</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn-generate" id="generate-btn" onclick="generateWOD()">Generate WOD Card</button>
+          </div>
+          <div id="wod-output"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROGRAM -->
+    <section id="page-program" class="page">
+      <div class="page-header">
+        <div class="page-title">Weekly Program</div>
+        <div class="page-subtitle">Auto-generated programming based on your goals</div>
+      </div>
+      <div class="prog-controls">
+        <div class="setting">
+          <label>Training focus</label>
+          <select id="prog-focus">
+            <option value="mixed" selected>Mixed (strength + conditioning)</option>
+            <option value="strength">Strength-focused</option>
+            <option value="conditioning">Conditioning-focused</option>
+            <option value="gymnastics">Gymnastics-focused</option>
+          </select>
+        </div>
+        <div class="setting">
+          <label>Days per week</label>
+          <select id="prog-days">
+            <option value="3">3 days</option>
+            <option value="4" selected>4 days</option>
+            <option value="5">5 days</option>
+          </select>
+        </div>
+        <div class="setting">
+          <label>Level</label>
+          <select id="prog-level">
+            <option value="scaled">Scaled</option>
+            <option value="intermediate" selected>Intermediate</option>
+            <option value="rx">RX</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-generate" style="max-width:280px;margin-bottom:1.5rem;" onclick="generateProgram()">Generate Program</button>
+      <div id="program-output" class="prog-days-grid"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MOBILE NAV -->
+<div class="mobile-nav">
+  <button class="mobile-nav-item active" onclick="showPageMobile('library', this)">
+    <span>📚</span><span>Library</span>
+  </button>
+  <button class="mobile-nav-item" onclick="showPageMobile('wod', this)">
+    <span>⚡</span><span>WOD</span>
+  </button>
+  <button class="mobile-nav-item" onclick="showPageMobile('program', this)">
+    <span>📅</span><span>Program</span>
+  </button>
+</div>
+
+<script>
+const moves = [
+  { id:1,  name:"Deadlift",             cat:"Strength",        icon:"🏋️", ytUrl:"https://www.youtube.com/watch?v=op9kVnSso6Q", desc:"Hip-hinge pulling from floor. Posterior chain.", level:"beginner",    muscles:"Hamstrings, glutes, lower back" },
+  { id:2,  name:"Back squat",           cat:"Strength",        icon:"🏋️", ytUrl:"https://www.youtube.com/watch?v=ultWZbUMPL8", desc:"Bar on upper back, squat to depth.", level:"beginner",    muscles:"Quads, glutes, core" },
+  { id:3,  name:"Front squat",          cat:"Strength",        icon:"🏋️", ytUrl:"https://www.youtube.com/watch?v=m4ytmBLakAQ", desc:"Bar in front rack, demands upright torso.", level:"intermediate", muscles:"Quads, core, upper back" },
+  { id:4,  name:"Overhead squat",       cat:"Strength",        icon:"🏋️", ytUrl:"https://www.youtube.com/watch?v=RD_vUnqwqqI", desc:"Bar locked overhead while squatting. Advanced mobility.", level:"advanced",     muscles:"Full body, shoulders" },
+  { id:5,  name:"Strict press",         cat:"Strength",        icon:"💪", ytUrl:"https://www.youtube.com/watch?v=2yjwXTZQDDI", desc:"Standing overhead press, no leg drive.", level:"beginner",    muscles:"Shoulders, triceps, core" },
+  { id:6,  name:"Push press",           cat:"Strength",        icon:"💪", ytUrl:"https://www.youtube.com/watch?v=iaBVSJm78ko", desc:"Overhead press with a dip-drive from legs.", level:"beginner",    muscles:"Shoulders, legs, triceps" },
+  { id:7,  name:"Clean",                cat:"Olympic lifting", icon:"⚡", ytUrl:"https://www.youtube.com/watch?v=yfD9SFkLhSI", desc:"Explosive pull from floor to front rack.", level:"intermediate", muscles:"Full body — explosive" },
+  { id:8,  name:"Power clean",          cat:"Olympic lifting", icon:"⚡", ytUrl:"https://www.youtube.com/watch?v=km2HuGH0R_c", desc:"Clean caught above parallel — more accessible.", level:"beginner",    muscles:"Posterior chain, traps, quads" },
+  { id:9,  name:"Clean & jerk",         cat:"Olympic lifting", icon:"⚡", ytUrl:"https://www.youtube.com/watch?v=YaZygBE0l18", desc:"Full Olympic lift — clean then jerk overhead.", level:"advanced",     muscles:"Full body" },
+  { id:10, name:"Snatch",               cat:"Olympic lifting", icon:"⚡", ytUrl:"https://www.youtube.com/watch?v=9xQp2sldyts", desc:"Bar pulled from floor to overhead in one motion.", level:"advanced",     muscles:"Full body — technical" },
+  { id:11, name:"Power snatch",         cat:"Olympic lifting", icon:"⚡", ytUrl:"https://www.youtube.com/watch?v=Rs5JDuoiAsA", desc:"Snatch caught above parallel.", level:"intermediate", muscles:"Full body" },
+  { id:12, name:"Pull-up",              cat:"Gymnastics",      icon:"🤸", ytUrl:"https://www.youtube.com/watch?v=eGo4IYlbE5g", desc:"Hang and pull chin over bar. Strict or kipping.", level:"beginner",    muscles:"Lats, biceps, core" },
+  { id:13, name:"Muscle-up",            cat:"Gymnastics",      icon:"🤸", ytUrl:"https://www.youtube.com/watch?v=1frBBjajUVo", desc:"Pull from below rings/bar to support above.", level:"advanced",     muscles:"Full upper body" },
+  { id:14, name:"Handstand push-up",    cat:"Gymnastics",      icon:"🤸", ytUrl:"https://www.youtube.com/watch?v=8aHC6JzuHgo", desc:"Inverted pressing against wall.", level:"advanced",     muscles:"Shoulders, triceps" },
+  { id:15, name:"Toes-to-bar",          cat:"Gymnastics",      icon:"🤸", ytUrl:"https://www.youtube.com/watch?v=_03pCKOv4l4", desc:"Hang from bar, raise toes to touch it.", level:"intermediate", muscles:"Core, hip flexors, lats" },
+  { id:16, name:"Ring dip",             cat:"Gymnastics",      icon:"🤸", ytUrl:"https://www.youtube.com/watch?v=OwVz8GE2nHo", desc:"Dip on gymnastic rings — unstable surface.", level:"intermediate", muscles:"Chest, triceps, shoulders" },
+  { id:17, name:"L-sit",               cat:"Gymnastics",      icon:"🤸", ytUrl:"https://www.youtube.com/watch?v=IUZjMSHReY0", desc:"Hold body parallel to ground, legs extended.", level:"intermediate", muscles:"Core, hip flexors, triceps" },
+  { id:18, name:"Burpee",               cat:"Conditioning",    icon:"💥", ytUrl:"https://www.youtube.com/watch?v=auBLPXO8Fww", desc:"Floor to jump. Maximum metabolic demand.", level:"beginner",    muscles:"Full body" },
+  { id:19, name:"Box jump",             cat:"Conditioning",    icon:"💥", ytUrl:"https://www.youtube.com/watch?v=52NnpBMMHO8", desc:"Explosive jump onto box, step down.", level:"beginner",    muscles:"Legs, hips, calves" },
+  { id:20, name:"Wall ball",            cat:"Conditioning",    icon:"🏀", ytUrl:"https://www.youtube.com/watch?v=fpUD0mcFp8o", desc:"Squat and throw med ball to wall target.", level:"beginner",    muscles:"Full body — quads and shoulders" },
+  { id:21, name:"Kettlebell swing",     cat:"Conditioning",    icon:"🔔", ytUrl:"https://www.youtube.com/watch?v=YSxHifyI6s8", desc:"Hip-hinge swing to eye or overhead.", level:"beginner",    muscles:"Posterior chain, shoulders" },
+  { id:22, name:"Double-under",         cat:"Conditioning",    icon:"🪢", ytUrl:"https://www.youtube.com/watch?v=82Wi9vv8U_8", desc:"Jump rope passes twice per jump.", level:"intermediate", muscles:"Calves, coordination, wrists" },
+  { id:23, name:"Thruster",             cat:"Conditioning",    icon:"🔥", ytUrl:"https://www.youtube.com/watch?v=L219ltVyGHs", desc:"Front squat straight into push press. Classic MetCon.", level:"intermediate", muscles:"Full body" },
+  { id:24, name:"Row (erg)",            cat:"Conditioning",    icon:"🚣", ytUrl:"https://www.youtube.com/watch?v=zM_2zzJb-Es", desc:"Rowing machine — leg drive first, then pull.", level:"beginner",    muscles:"Full body — back and legs" },
+  { id:25, name:"Assault bike",         cat:"Conditioning",    icon:"🚲", ytUrl:"https://www.youtube.com/watch?v=_JzJHCL4F0I", desc:"Arms + legs simultaneously on bike. Brutal cardio.", level:"beginner",    muscles:"Full body — cardio" },
+  { id:26, name:"Romanian deadlift",    cat:"Strength",        icon:"🏋️", ytUrl:"https://www.youtube.com/watch?v=jEy_czb3RKA", desc:"Hinge with slight knee bend — hamstring focus.", level:"beginner",    muscles:"Hamstrings, glutes" },
+  { id:27, name:"Strict pull-up",       cat:"Gymnastics",      icon:"🤸", ytUrl:"https://www.youtube.com/watch?v=MlCExQNRecQ", desc:"Pull-up with no kipping — pure strength.", level:"intermediate", muscles:"Lats, biceps" },
+  { id:28, name:"GHD sit-up",           cat:"Gymnastics",      icon:"🤸", ytUrl:"https://www.youtube.com/watch?v=1pbZ8mX8Hm8", desc:"Full range sit-up on glute-ham developer.", level:"intermediate", muscles:"Core, hip flexors" },
+  { id:29, name:"Bar muscle-up",        cat:"Gymnastics",      icon:"🤸", ytUrl:"https://www.youtube.com/watch?v=3FMGnfnLa5k", desc:"Muscle-up on pull-up bar instead of rings.", level:"advanced",     muscles:"Full upper body" },
+  { id:30, name:"Pistol squat",         cat:"Gymnastics",      icon:"🤸", ytUrl:"https://www.youtube.com/watch?v=vq5-vdgJc0I", desc:"Single-leg squat to full depth.", level:"advanced",     muscles:"Quads, glutes, balance" },
+];
+
+const cats = ["All", ...new Set(moves.map(m => m.cat))];
+let activeFilter = "All";
+let searchVal = "";
+let wodList = [];
+
+function levelClass(level) {
+  return level === "beginner" ? "level-beginner" : level === "intermediate" ? "level-intermediate" : "level-advanced";
+}
+
+function renderFilters() {
+  document.getElementById("filter-row").innerHTML = cats.map(c =>
+    `<button class="filter-btn${c===activeFilter?' active':''}" onclick="setFilter('${c}')">${c}</button>`
+  ).join("");
+}
+
+function setFilter(cat) { activeFilter = cat; renderFilters(); renderGrid(); }
+function filterMoves(val) { searchVal = val.toLowerCase(); renderGrid(); }
+function inWOD(id) { return wodList.some(w => w.id === id); }
+
+function renderGrid() {
+  const filtered = moves.filter(m => {
+    const mc = activeFilter === "All" || m.cat === activeFilter;
+    const ms = !searchVal || m.name.toLowerCase().includes(searchVal) || m.cat.toLowerCase().includes(searchVal) || m.muscles.toLowerCase().includes(searchVal);
+    return mc && ms;
+  });
+  document.getElementById("moves-grid").innerHTML = filtered.length ? filtered.map(m => `
+    <div class="move-card${inWOD(m.id)?' in-wod':''}">
+      <div class="move-thumb">
+        <span class="move-emoji">${m.icon}</span>
+        <span class="move-cat-badge">${m.cat}</span>
+        <span class="move-level-badge ${levelClass(m.level)}">${m.level}</span>
+        ${inWOD(m.id) ? '<span class="in-wod-marker">IN WOD</span>' : ''}
+      </div>
+      <div class="move-body">
+        <div class="move-name">${m.name}</div>
+        <div class="move-muscles">${m.muscles}</div>
+        <div class="move-actions">
+          <a class="btn-watch" href="${m.ytUrl}" target="_blank" rel="noopener">▶ Watch</a>
+          ${inWOD(m.id)
+            ? `<button class="btn-remove" onclick="removeWOD(${m.id})">✕ Remove</button>`
+            : `<button class="btn-add" onclick="addWOD(${m.id})">+ Add to WOD</button>`}
+        </div>
+      </div>
+    </div>
+  `).join("") : `<div style="color:var(--muted);font-size:14px;padding:2rem 0;">No moves found for "${searchVal}"</div>`;
+}
+
+function addWOD(id) {
+  const m = moves.find(x => x.id === id);
+  if (!m || inWOD(id)) return;
+  const defaultReps = m.cat === "Conditioning" ? 21 : m.cat === "Olympic lifting" ? 3 : 5;
+  wodList.push({ ...m, reps: defaultReps });
+  updateBadge();
+  renderGrid();
+  renderWODList();
+}
+
+function removeWOD(id) {
+  wodList = wodList.filter(w => w.id !== id);
+  updateBadge();
+  renderGrid();
+  renderWODList();
+}
+
+function updateBadge() {
+  const b = document.getElementById("sidebar-badge");
+  b.textContent = wodList.length;
+  b.style.display = wodList.length ? "inline-block" : "none";
+  const lbl = document.getElementById("wod-count-label");
+  if (lbl) lbl.textContent = wodList.length ? `(${wodList.length} movements)` : "";
+}
+
+function updateReps(id, val) {
+  const item = wodList.find(w => w.id === id);
+  if (item) item.reps = Math.max(1, parseInt(val) || 1);
+}
+
+function renderWODList() {
+  const el = document.getElementById("wod-list");
+  if (!el) return;
+  if (!wodList.length) {
+    el.innerHTML = '<div class="wod-empty">No movements yet — go to the library and add some!</div>';
+    return;
+  }
+  el.innerHTML = wodList.map(m => `
+    <div class="wod-item">
+      <div class="wod-emoji">${m.icon}</div>
+      <div class="wod-info">
+        <div class="wod-item-name">${m.name}</div>
+        <div class="wod-reps-row">
+          <input class="reps-input" type="number" value="${m.reps}" min="1" max="200" onchange="updateReps(${m.id}, this.value)" />
+          <span class="reps-label">reps / cals / meters</span>
+        </div>
+      </div>
+      <button class="wod-del" onclick="removeWOD(${m.id})">✕</button>
+    </div>
+  `).join("");
+}
+
+function generateWOD() {
+  if (!wodList.length) { alert("Add movements first!"); return; }
+  const format = document.getElementById("wod-format").value;
+  const duration = parseInt(document.getElementById("wod-duration").value);
+  const level = document.getElementById("wod-level").value;
+  const mult = level === "scaled" ? 0.65 : level === "rx" ? 1.35 : 1;
+  const fmtLabels = { amrap:"AMRAP", fortime:"For Time", emom:"EMOM", tabata:"Tabata", rounds:"Rounds" };
+  const fmtDesc = {
+    amrap: `${duration} minutes — as many rounds as possible`,
+    fortime: `Complete for time`,
+    emom: `Every minute on the minute — ${duration} minutes`,
+    tabata: `20 sec work / 10 sec rest — 8 rounds per movement`,
+    rounds: `${duration} rounds for reps`
+  };
+  const lines = wodList.map(m => {
+    const reps = Math.round(m.reps * mult);
+    return { name: m.name, reps };
+  });
+  const out = document.getElementById("wod-output");
+  out.innerHTML = `
+    <div class="panel wod-card" style="margin-top:0;">
+      <div class="wod-card-header">
+        <div>
+          <div class="wod-card-format">${fmtLabels[format]}</div>
+          <div class="wod-card-meta">${fmtDesc[format]}</div>
+          <div class="wod-card-meta" style="margin-top:4px;text-transform:uppercase;font-weight:600;letter-spacing:0.05em;">${level === "scaled" ? "Scaled" : level === "rx" ? "RX — as prescribed" : "Intermediate"}</div>
+        </div>
+      </div>
+      <div class="wod-card-lines">
+        ${lines.map(l => `
+          <div class="wod-card-line">
+            <div class="wod-card-reps">${l.reps}</div>
+            <div class="wod-card-move">${l.name}${format === "tabata" ? "s" : "s"}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+const programs = {
+  mixed: [
+    { type:"Strength + MetCon", wod:"Back Squat 5×5 @ 75%, then 15-min AMRAP: 10 wall balls / 10 box jumps / 10 pull-ups" },
+    { type:"Olympic lifting day", wod:"Power clean technique 5×3, then 12-min AMRAP: 5 power cleans / 10 burpees / 15 double-unders" },
+    { type:"Gymnastics + Cardio", wod:"Pull-up skill work, then Tabata: burpees + wall balls alternating rounds" },
+    { type:"Heavy MetCon", wod:"Deadlift 3×3 @ 85%, then For Time: 21-15-9 thrusters + toes-to-bar" },
+    { type:"Engine builder", wod:"4 rounds: 500m row / 20 kettlebell swings / 10 push press" },
+  ],
+  strength: [
+    { type:"Lower body (volume)", wod:"Back squat 5×5, deadlift 3×5, Romanian deadlift 3×8, box jumps 4×5" },
+    { type:"Upper body (push)", wod:"Strict press 5×5, push press 4×4, ring dips 4×8, handstand push-up practice" },
+    { type:"Lower body (heavy)", wod:"Front squat 4×4 @ 80%, pause squat 3×3, pistol squat practice" },
+    { type:"Upper body (pull)", wod:"Strict pull-up 5×max, ring row 4×12, barbell row 4×8, L-sit holds 4×20s" },
+    { type:"Olympic + accessories", wod:"Clean & jerk 5×2 @ 70%, snatch 5×2 @ 65%, GHD sit-ups 3×15" },
+  ],
+  conditioning: [
+    { type:"Long MetCon", wod:"25-min AMRAP: 20 wall balls / 15 box jumps / 10 toes-to-bar / 200m run" },
+    { type:"EMOM grind", wod:"30-min EMOM — min 1: 12 kettlebell swings / min 2: 10 burpees / min 3: 15 double-unders" },
+    { type:"Fran-style", wod:"For Time — 21-15-9: Thrusters (43/29kg) + pull-ups" },
+    { type:"Chipper", wod:"For Time: 50 wall balls / 40 box jumps / 30 toes-to-bar / 20 burpees / 10 muscle-up progressions" },
+    { type:"Tabata sprint", wod:"Tabata (4 rounds each): wall balls → burpees → double-unders → row cals" },
+  ],
+  gymnastics: [
+    { type:"Pulling strength", wod:"Strict pull-up 5×max, toes-to-bar 4×10, muscle-up progressions 20 min" },
+    { type:"Pushing strength", wod:"Handstand push-up 5×max, ring dip 5×8, push-up 4×20 (controlled 3s down)" },
+    { type:"Core + balance", wod:"L-sit progressions 5×20s, hollow body holds 4×30s, pistol squat practice" },
+    { type:"Skill + volume", wod:"Bar muscle-up practice 20 min, then 10 rounds: 5 toes-to-bar + 3 ring dips" },
+    { type:"Active recovery", wod:"Double-under practice 15 min, mobility flow 15 min, handstand hold practice" },
+  ],
+};
+
+function generateProgram() {
+  const focus = document.getElementById("prog-focus").value;
+  const days = parseInt(document.getElementById("prog-days").value);
+  const level = document.getElementById("prog-level").value;
+  const dayNames = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const plan = programs[focus];
+  const trainDays = [0,1,2,3,4].filter((_, i) => i < Math.ceil(days / 2)).concat([2,3,4,5,6].filter((_, i) => i < Math.floor(days / 2)));
+  const usedDays = new Set();
+  const schedule = [0,1,2,3,4,5,6].map((d, i) => {
+    const isTraining = days === 3 ? [0,2,4].includes(d) : days === 4 ? [0,1,3,4].includes(d) : [0,1,2,4,5].includes(d);
+    return { day: dayNames[d], isTraining };
+  });
+  let planIdx = 0;
+  const el = document.getElementById("program-output");
+  el.innerHTML = schedule.map(s => {
+    if (!s.isTraining) return `
+      <div class="day-card day-rest">
+        <div class="day-name">${s.day}</div>
+        <div class="day-type" style="color:var(--muted);">Rest / Active recovery</div>
+        <div class="day-wod">Light walk, mobility, or complete rest. Recovery is where adaptation happens.</div>
+      </div>`;
+    const session = plan[planIdx++ % plan.length];
+    const levelNote = level === "scaled" ? " — scale weights and movements as needed" : level === "rx" ? " — hit all prescribed standards" : "";
+    return `
+      <div class="day-card">
+        <div class="day-name">${s.day}</div>
+        <div class="day-type">${session.type}</div>
+        <div class="day-wod">${session.wod}${levelNote ? `<br><span style="color:var(--accent);font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;">${levelNote}</span>` : ''}</div>
+      </div>`;
+  }).join("");
+}
+
+function showPage(name, btn) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+  document.getElementById("page-"+name).classList.add("active");
+  if (btn) btn.classList.add("active");
+  renderWODList();
+}
+
+function showPageMobile(name, btn) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".mobile-nav-item").forEach(b => b.classList.remove("active"));
+  document.getElementById("page-"+name).classList.add("active");
+  btn.classList.add("active");
+  renderWODList();
+}
+
+renderFilters();
+renderGrid();
+</script>
+</body>
+</html>
